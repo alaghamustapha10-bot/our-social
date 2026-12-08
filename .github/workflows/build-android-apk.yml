@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: lolz-android-apk
@@ -81,6 +81,20 @@ jobs:
           sha256sum "$APK" > android/app/build/outputs/apk/debug/app-debug.apk.sha256
           ls -lh "$APK"
           cat android/app/build/outputs/apk/debug/app-debug.apk.sha256
+
+      - name: Publish preview APK for Lolo Store
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[LOLO-STORE-PREVIEW]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          CHECKSUM="android/app/build/outputs/apk/debug/app-debug.apk.sha256"
+          gh release create "lolo-store-preview-${{ github.run_number }}" \
+            "$APK#LOLZ-Android.apk" \
+            "$CHECKSUM#LOLZ-Android.apk.sha256" \
+            --target "$GITHUB_SHA" \
+            --title "LOLZ Android Preview for Lolo Store #${{ github.run_number }}" \
+            --notes "Test/debug APK packaged for the Lolo Store preview. This is not a production-signed Play Store release."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
